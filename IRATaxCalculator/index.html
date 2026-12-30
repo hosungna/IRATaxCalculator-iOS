@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0b6b4a">
+<link rel="icon" href="data:,">
+<title>IRA Tax Benefit Calculator</title>
+<style>
+  button,select,input{min-height:2.25rem}
+  body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  :root{
+    --bg:#eef1ee; --panel:#ffffff; --panel2:#f4f7f4; --ink:#14201a; --muted:#5b6b62;
+    --line:#d8e0d8; --green:#0b6b4a; --green2:#0e8a5f; --lime:#c8e64a; --lime-ink:#26350a;
+    --navy:#122e3d; --amber:#9a6206; --amber-bg:#fdf3dc; --red:#a52a21; --red-bg:#fdecea;
+    --track:#dbe4db; --shadow:0 18px 45px rgba(18,46,38,.10);
+    --radius:18px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#0d1512;--panel:#16211c;--panel2:#1b2922;--ink:#edf4ef;--muted:#a7b8ad;--line:#2a3a31;
+    --green:#3ecf97;--green2:#3ecf97;--lime:#c8e64a;--navy:#0e2230;--amber:#f0c36b;--amber-bg:#33290f;
+    --red:#ff9a8f;--red-bg:#3a1a17;--track:#2a3a31;--shadow:0 18px 45px rgba(0,0,0,.35)}
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Libre Franklin",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 56px}
+  header{max-width:760px;margin:8px 0 26px}
+  .kicker{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--green)}
+  .kicker::before{content:"";width:26px;height:3px;background:var(--lime);border-radius:2px}
+  h1{font-size:clamp(32px,5.4vw,54px);line-height:1.02;letter-spacing:-.025em;margin:12px 0 12px;font-weight:900}
+  h1 em{font-style:normal;color:var(--green);box-shadow:inset 0 -.32em 0 var(--lime)}
+  @media(prefers-color-scheme:dark){h1 em{box-shadow:inset 0 -.32em 0 rgba(200,230,74,.35)}}
+  .lede{font-size:17px;line-height:1.55;color:var(--muted);margin:0}
+  .lede strong{color:var(--ink)}
+  .grid{display:grid;grid-template-columns:minmax(340px,460px) 1fr;gap:22px;align-items:start}
+  .grid>*{min-width:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .inputs{padding:22px;position:sticky;top:16px}
+  .inputs h2,.results h2{font-size:13px;letter-spacing:.13em;text-transform:uppercase;margin:0 0 4px;color:var(--muted);font-weight:800}
+  .field{margin-top:20px}
+  .field:first-of-type{margin-top:14px}
+  label.lab,.lab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:700;font-size:15px;margin-bottom:8px}
+  .hint{font-size:12.5px;line-height:1.45;color:var(--muted);margin-top:7px}
+  .money{display:flex;align-items:center;gap:2px;background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:0 14px;transition:border-color .15s}
+  .money:focus-within{border-color:var(--green2)}
+  .money span{font-family:"IBM Plex Mono",monospace;font-size:20px;color:var(--muted)}
+  .money input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font-family:"IBM Plex Mono",monospace;font-size:24px;font-weight:600;padding:12px 4px;outline:none}
+  .money.small input{font-size:17px;padding:9px 4px}
+  .money.small span{font-size:15px}
+  input[type=range]{width:100%;accent-color:var(--green2);height:36px;margin:2px 0 0;cursor:pointer}
+  .range-ends{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;background:var(--panel2);border:1px solid var(--line);padding:5px;border-radius:12px}
+  .seg button{flex:1 1 auto;border:0;background:transparent;color:var(--muted);font:inherit;font-size:13.5px;font-weight:700;padding:9px 10px;border-radius:8px;cursor:pointer;min-height:38px;white-space:nowrap}
+  .seg button[aria-pressed="true"]{background:var(--navy);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+  @media(prefers-color-scheme:dark){.seg button[aria-pressed="true"]{background:var(--lime);color:var(--lime-ink)}}
+  .seg button:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  select{min-width:0;max-width:100%;width:100%;font:inherit;font-weight:600;font-size:15px;color:var(--ink);background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;min-height:46px}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;padding-top:18px;border-top:1px dashed var(--line)}
+  .presets p{width:100%;margin:0 0 2px;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .chip{border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:13px;font-weight:600;padding:9px 13px;border-radius:999px;cursor:pointer;min-height:38px}
+  .chip:hover{border-color:var(--green2);color:var(--green)}
+
+  .results{display:flex;flex-direction:column;gap:22px;min-width:0}
+  .hero{background:var(--navy);color:#eef6f1;border-radius:var(--radius);padding:26px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-70px;top:-70px;width:230px;height:230px;border-radius:50%;border:34px solid rgba(200,230,74,.16)}
+  .hero .lab2{font-size:12.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#9fd8bd;position:relative;z-index:1}
+  .big{font-family:"IBM Plex Mono",monospace;font-size:clamp(44px,7vw,72px);font-weight:700;letter-spacing:-.03em;line-height:1.05;margin:8px 0 4px;position:relative;z-index:1}
+  .big small{font-size:.42em;color:#9fd8bd;font-weight:600}
+  .hero-sub{color:#c4d8cc;font-size:15px;line-height:1.5;max-width:520px;position:relative;z-index:1}
+  .hero-sub strong{color:#fff}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px;position:relative;z-index:1}
+  .split .box{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:16px}
+  .split .box .t{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#9fd8bd}
+  .split .box .v{font-family:"IBM Plex Mono",monospace;font-size:clamp(24px,3.4vw,34px);font-weight:700;margin:6px 0 2px}
+  .split .box .d{font-size:13px;color:#c4d8cc;line-height:1.45}
+  .stackbar{display:flex;height:16px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.12);margin-top:20px;position:relative;z-index:1}
+  .stackbar .fed{background:var(--lime)}
+  .stackbar .st{background:#3ecf97}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:#c4d8cc;margin-top:9px;position:relative;z-index:1}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+  .panel{padding:22px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:14px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:15px}
+  .stat .t{font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);line-height:1.35;min-height:2.4em}
+  .stat .v{font-family:"IBM Plex Mono",monospace;font-size:23px;font-weight:700;margin-top:5px}
+  .stat .d{font-size:12.5px;color:var(--muted);line-height:1.4;margin-top:3px}
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
+  th,td{padding:11px 8px;text-align:right;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  td.num,th.num{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+  tr.total td{font-weight:800;border-bottom:0;border-top:2px solid var(--ink)}
+  tr.hl td{color:var(--green);font-weight:700}
+  .alert{border-radius:14px;padding:15px 17px;font-size:14.5px;line-height:1.55;margin-top:14px;display:none}
+  .alert.show{display:block}
+  .alert.warn{background:var(--amber-bg);color:var(--amber)}
+  .alert.bad{background:var(--red-bg);color:var(--red)}
+  .alert strong{font-weight:800}
+  .brackets{margin-top:16px}
+  .brow{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;margin:5px 0;font-size:12.5px}
+  .brow .r{font-family:"IBM Plex Mono",monospace;font-weight:700;text-align:right;color:var(--muted)}
+  .btrack{position:relative;height:22px;background:var(--panel2);border:1px solid var(--line);border-radius:7px;overflow:hidden}
+  .bfill{position:absolute;inset:0 auto 0 0;background:var(--track)}
+  .brow.active .bfill{background:var(--lime)}
+  .brow.active .r{color:var(--green)}
+  .brow .range{position:absolute;left:9px;top:50%;transform:translateY(-50%);font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .brow.active .range{color:var(--lime-ink);font-weight:600}
+  .marker{position:absolute;top:0;bottom:0;width:3px;background:var(--navy);border-radius:2px}
+  @media(prefers-color-scheme:dark){.marker{background:#fff}}
+  .marker.after{background:var(--green2)}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  .btn{font:inherit;font-weight:700;font-size:14.5px;border-radius:12px;padding:12px 18px;cursor:pointer;min-height:46px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink)}
+  .btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+  @media(prefers-color-scheme:dark){.btn.primary{color:#0d1512}}
+  .btn:hover{filter:brightness(1.06)}
+  details{margin-top:6px}
+  summary{cursor:pointer;font-weight:700;font-size:15px;padding:12px 0;min-height:44px}
+  details .body{font-size:14.5px;line-height:1.65;color:var(--muted)}
+  details .body strong{color:var(--ink)}
+  details li{margin:6px 0}
+  .sources{font-size:12.5px;line-height:1.7;color:var(--muted);margin-top:4px}
+  .sources a{color:var(--green);font-weight:600}
+  footer{margin-top:26px;font-size:13px;line-height:1.6;color:var(--muted);max-width:820px}
+  @media(max-width:900px){
+    .grid{grid-template-columns:minmax(0,1fr)}
+    .inputs{position:static}
+    .stats{grid-template-columns:1fr 1fr}
+  }
+  @media(max-width:520px){
+    .wrap{padding:20px 14px 48px}
+    .inputs,.panel,.hero{padding:18px}
+    .two{grid-template-columns:minmax(0,1fr)}
+    .split{grid-template-columns:minmax(0,1fr)}
+    .money input{font-size:21px}
+    th,td{padding:10px 4px;font-size:13.5px}
+  }
+  @media print{.inputs .presets,.actions{display:none}.grid{grid-template-columns:1fr}.inputs{position:static}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="kicker">Traditional IRA</span>
+    <h1>What does your IRA contribution <em>save you in tax?</em></h1>
+    <p class="lede">Enter your AGI and contribution. We work out how much is actually <strong>deductible</strong> — including the workplace-plan phase-out — then price it against the <strong>federal brackets</strong> and your <strong>state rate</strong>.</p>
+  </header>
+
+  <div class="grid">
+    <!-- INPUTS -->
+    <section class="card inputs" aria-label="Your numbers">
+      <h2>Your numbers</h2>
+
+      <div class="field">
+        <span class="lab" id="yearLab">Tax year</span>
+        <div class="seg" role="group" aria-labelledby="yearLab" id="yearSeg">
+          <button type="button" data-v="2025" aria-pressed="false">2025</button>
+          <button type="button" data-v="2026" aria-pressed="true">2026</button>
+        </div>
+        <p class="hint" id="yearHint"></p>
+      </div>
+
+      <div class="field">
+        <label class="lab" for="agi">AGI before this IRA deduction</label>
+        <div class="money"><span>$</span><input id="agi" inputmode="numeric" autocomplete="off" value="75,000" aria-describedby="agiHint"></div>
+        <input type="range" id="agiRange" min="0" max="400000" step="1000" value="75000" aria-label="AGI slider">
+        <div class="range-ends"><span>$0</span><span>$400k+</span></div>
+        <p class="hint" id="agiHint">Your modified AGI for the deduction test. If the AGI on your return already subtracts this contribution, add it back first.</p>
+      </div>
+
+      <div class="field">
+        <label class="lab" for="contrib">Traditional IRA contribution</label>
+        <div class="money"><span>$</span><input id="contrib" inputmode="numeric" autocomplete="off" value="7,500"></div>
+        <input type="range" id="contribRange" min="0" max="10000" step="100" value="7500" aria-label="Contribution slider">
+        <div class="range-ends"><span>$0</span><span id="contribMaxLab">$10,000</span></div>
+        <p class="hint" id="limitHint"></p>
+      </div>
+
+      <div class="field">
+        <span class="lab" id="filingLab">Filing status</span>
+        <div class="seg" role="group" aria-labelledby="filingLab" id="filingSeg">
+          <button type="button" data-v="single" aria-pressed="true">Single</button>
+          <button type="button" data-v="mfj" aria-pressed="false">Married, joint</button>
+          <button type="button" data-v="hoh" aria-pressed="false">Head of household</button>
+          <button type="button" data-v="mfs" aria-pressed="false">Married, separate</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="lab" id="coverLab">Covered by a retirement plan at work?</span>
+        <div class="seg" role="group" aria-labelledby="coverLab" id="coverSeg">
+          <button type="button" data-v="me" aria-pressed="true">Yes, I am</button>
+          <button type="button" data-v="spouse" aria-pressed="false">Only my spouse</button>
+          <button type="button" data-v="none" aria-pressed="false">Neither of us</button>
+        </div>
+        <p class="hint">Check the “Retirement plan” box on your W-2. This decides whether the deduction phases out as income rises.</p>
+      </div>
+
+      <div class="field two">
+        <div>
+          <label class="lab" for="state">State</label>
+          <select id="state"></select>
+        </div>
+        <div>
+          <label class="lab" for="stateRate">State marginal rate</label>
+          <div class="money small"><input id="stateRate" inputmode="decimal" autocomplete="off" value="9.3"><span>%</span></div>
+        </div>
+      </div>
+      <p class="hint" id="stateHint"></p>
+
+      <div class="field">
+        <span class="lab" id="ageLab">Age 50 or older this year?</span>
+        <div class="seg" role="group" aria-labelledby="ageLab" id="ageSeg">
+          <button type="button" data-v="no" aria-pressed="true">Under 50</button>
+          <button type="button" data-v="yes" aria-pressed="false">50+ (catch-up)</button>
+        </div>
+      </div>
+
+      <div class="presets">
+        <p>Try a scenario</p>
+        <button type="button" class="chip" data-preset="0">Single · $75k · California</button>
+        <button type="button" class="chip" data-preset="1">Joint · $180k · Texas</button>
+        <button type="button" class="chip" data-preset="2">Single · $86k · in the phase-out</button>
+        <button type="button" class="chip" data-preset="3">Joint · $260k · spouse covered</button>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="results" aria-label="Results" aria-live="polite">
+      <div class="hero">
+        <div class="lab2">Estimated tax savings this year</div>
+        <div class="big" id="totalSave">$0</div>
+        <p class="hero-sub" id="heroSub"></p>
+        <div class="split">
+          <div class="box">
+            <div class="t">Federal</div>
+            <div class="v" id="fedSave">$0</div>
+            <div class="d" id="fedDetail"></div>
+          </div>
+          <div class="box">
+            <div class="t" id="stateTitle">State</div>
+            <div class="v" id="stateSave">$0</div>
+            <div class="d" id="stateDetail"></div>
+          </div>
+        </div>
+        <div class="stackbar" aria-hidden="true"><div class="fed" id="barFed" style="width:70%"></div><div class="st" id="barState" style="width:30%"></div></div>
+        <div class="legend"><span><span class="dot" style="background:var(--lime)"></span>Federal share</span><span><span class="dot" style="background:#3ecf97"></span>State share</span></div>
+      </div>
+
+      <div class="card panel">
+        <h2>The deduction itself</h2>
+        <div class="stats">
+          <div class="stat"><div class="t">Deductible amount</div><div class="v" id="deductible">—</div><div class="d" id="deductibleD"></div></div>
+          <div class="stat"><div class="t">You get back</div><div class="v" id="pctBack">—</div><div class="d">of every dollar contributed, in tax saved</div></div>
+          <div class="stat"><div class="t">True out-of-pocket cost</div><div class="v" id="netCost">—</div><div class="d">contribution minus tax savings</div></div>
+          <div class="stat"><div class="t">Marginal bracket</div><div class="v" id="marginal">—</div><div class="d" id="marginalD"></div></div>
+        </div>
+        <div class="alert warn" id="alertWarn" role="alert"></div>
+        <div class="alert bad" id="alertBad" role="alert"></div>
+
+        <table aria-label="Before and after">
+          <thead><tr><th></th><th class="num">Without IRA</th><th class="num">With IRA</th><th class="num">Difference</th></tr></thead>
+          <tbody>
+            <tr><td>Adjusted gross income</td><td class="num" id="tAgiB"></td><td class="num" id="tAgiA"></td><td class="num" id="tAgiD"></td></tr>
+            <tr><td>Taxable income <span style="color:var(--muted)" id="stdNote"></span></td><td class="num" id="tTaxB"></td><td class="num" id="tTaxA"></td><td class="num" id="tTaxD"></td></tr>
+            <tr><td>Federal income tax</td><td class="num" id="tFedB"></td><td class="num" id="tFedA"></td><td class="num" id="tFedD"></td></tr>
+            <tr><td id="tStateLab">State tax on this income</td><td class="num" id="tStB"></td><td class="num" id="tStA"></td><td class="num" id="tStD"></td></tr>
+            <tr class="total hl"><td>Total tax saved</td><td class="num"></td><td class="num"></td><td class="num" id="tTotalD"></td></tr>
+          </tbody>
+        </table>
+        <p class="hint" id="maxNote"></p>
+
+        <div class="actions">
+          <button type="button" class="btn primary" id="copyBtn">Copy summary</button>
+          <button type="button" class="btn" id="shareBtn">Share summary</button>
+          <button type="button" class="btn" id="maxBtn">Max out my contribution</button>
+        </div>
+        <p class="hint" id="copyMsg" aria-live="polite"></p>
+      </div>
+
+      <div class="card panel">
+        <h2>Where you sit in the federal brackets</h2>
+        <p class="hint" style="margin-top:6px" id="bracketNote"></p>
+        <div class="brackets" id="brackets"></div>
+        <p class="hint">Bars are scaled to each bracket’s width (top bracket shown to $1M). Markers show taxable income before (dark) and after (green) the deduction.</p>
+      </div>
+
+      <div class="card panel">
+        <details>
+          <summary>How this is calculated — and what it leaves out</summary>
+          <div class="body">
+            <ul>
+              <li><strong>Deductible amount.</strong> If neither you nor your spouse is covered by a workplace plan, the full contribution (up to the annual limit) is deductible at any income. If you are covered, the deductible <em>limit</em> shrinks across the IRS phase-out range for your filing status — e.g. in 2026, $81,000–$91,000 for a covered single filer and $129,000–$149,000 on a joint return. We apply the IRS worksheet rounding (up to the next $10, minimum $200 while any deduction remains).</li>
+              <li><strong>Federal savings</strong> are exact for ordinary income: tax on (AGI − standard deduction) minus tax on (AGI − deduction − standard deduction), using that year’s bracket schedule. If the deduction pulls you across a bracket boundary, part is priced at each rate — that’s handled.</li>
+              <li><strong>State savings</strong> are an estimate: deductible amount × your state marginal rate. The rate is prefilled with a typical bracket for the state you pick — change it to the rate on your last dollar of income. Alaska, Florida, Nevada, New Hampshire, South Dakota, Tennessee, Texas, Washington and Wyoming have no broad income tax. <strong>Massachusetts, New Jersey and Pennsylvania do not allow a state IRA deduction at all</strong>, so state savings there are $0 (you generally recover that basis tax-free later). City/county taxes and state-specific phase-outs aren’t included.</li>
+              <li><strong>Not included:</strong> itemized deductions above the standard deduction, capital-gains/qualified-dividend rates, credits that phase in or out with AGI (Saver’s Credit, child tax credit, education credits), AMT, and the extra standard deduction at 65+. Any of these can move the real number.</li>
+              <li><strong>Roth comparison:</strong> a Roth IRA contribution saves $0 this year. If your deduction is fully phased out, a nondeductible traditional contribution (reported on Form 8606) or a Roth/backdoor Roth is usually where the value is — that’s a planning conversation, not something this page decides.</li>
+              <li>Withdrawals from a traditional IRA are taxed as ordinary income later (plus a possible 10% early-withdrawal penalty before 59½). This page prices only the up-front benefit.</li>
+            </ul>
+          </div>
+        </details>
+        <p class="sources">
+          Sources: IRS Publication 590-A (IRA limits &amp; deduction phase-outs) —
+          <a href="https://www.Irs.Gov/node/132081" target="_blank" rel="noopener">irs.gov</a> ·
+          2026 limits, IRS Notice 2025-67 via
+          <a href="https://www.jacksonhewitt.com/tax-help/tax-tips-topics/personal-finance-savings/retirement-savings-tax-guide/" target="_blank" rel="noopener">Jackson Hewitt</a> ·
+          2025 brackets, Tax Foundation —
+          <a href="https://taxfoundation.org/data/all/federal/2025-tax-brackets/" target="_blank" rel="noopener">taxfoundation.org</a> ·
+          state rates, NerdWallet —
+          <a href="https://www.nerdwallet.com/taxes/learn/state-income-tax-rates?trk_channel=web&trk_copy=2023-2024%20State%20Income%20Tax%20Rates%20and%20How%20They%20Work&trk_element=hyperlink&trk_elementPosition=9&trk_location=PostList&trk_subLocation=tiles" target="_blank" rel="noopener">nerdwallet.com</a>
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <footer>Estimate for planning only — not tax advice. Figures use 2025 and 2026 federal brackets, standard deductions, IRA limits ($7,000/$8,000 at 50+ for 2025; $7,500/$8,600 for 2026) and deduction phase-outs. Confirm against your return or a tax professional before contributing.</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var RATES=[0.10,0.12,0.22,0.24,0.32,0.35,0.37];
+  var TAX={
+    "2025":{
+      limit:7000, catchup:1000,
+      std:{single:15750,mfj:31500,hoh:23625,mfs:15750},
+      brackets:{
+        single:[11925,48475,103350,197300,250525,626350],
+        mfj:[23850,96950,206700,394600,501050,751600],
+        hoh:[17000,64850,103350,197300,250500,626350],
+        mfs:[11925,48475,103350,197300,250525,375800]
+      },
+      phase:{single:[79000,89000],hoh:[79000,89000],mfj:[126000,146000],mfs:[0,10000],spouseMfj:[236000,246000]}
+    },
+    "2026":{
+      limit:7500, catchup:1100,
+      std:{single:16100,mfj:32200,hoh:24150,mfs:16100},
+      brackets:{
+        single:[12400,50400,105700,201775,256225,640600],
+        mfj:[24800,100800,211400,403550,512450,768700],
+        hoh:[17700,67450,105700,201750,256200,640600],
+        mfs:[12400,50400,105700,201775,256225,384350]
+      },
+      phase:{single:[81000,91000],hoh:[81000,91000],mfj:[129000,149000],mfs:[0,10000],spouseMfj:[242000,252000]}
+    }
+  };
+  // rate = typical marginal rate prefilled (editable). flag: none=no income tax, noded=no state IRA deduction
+  var STATES=[
+    ["Alabama",5.0],["Alaska",0,"none"],["Arizona",2.5],["Arkansas",3.9],["California",9.3],
+    ["Colorado",4.4],["Connecticut",5.5],["Delaware",5.55],["District of Columbia",8.5],["Florida",0,"none"],
+    ["Georgia",5.39],["Hawaii",8.25],["Idaho",5.695],["Illinois",4.95],["Indiana",3.0],
+    ["Iowa",3.8],["Kansas",5.58],["Kentucky",4.0],["Louisiana",3.0],["Maine",6.75],
+    ["Maryland",5.75],["Massachusetts",5.0,"noded"],["Michigan",4.25],["Minnesota",7.85],["Mississippi",4.4],
+    ["Missouri",4.7],["Montana",5.9],["Nebraska",5.2],["Nevada",0,"none"],["New Hampshire",0,"none"],
+    ["New Jersey",6.37,"noded"],["New Mexico",4.9],["New York",6.0],["North Carolina",4.25],["North Dakota",2.5],
+    ["Ohio",3.5],["Oklahoma",4.75],["Oregon",8.75],["Pennsylvania",3.07,"noded"],["Rhode Island",4.75],
+    ["South Carolina",6.2],["South Dakota",0,"none"],["Tennessee",0,"none"],["Texas",0,"none"],["Utah",4.55],
+    ["Vermont",6.6],["Virginia",5.75],["Washington",0,"none"],["West Virginia",4.82],["Wisconsin",5.3],["Wyoming",0,"none"]
+  ];
+  var stateSel=document.getElementById("state");
+  STATES.forEach(function(s,i){
+    var o=document.createElement("option");o.value=i;o.textContent=s[0];
+    if(s[0]==="California")o.selected=true;
+    stateSel.appendChild(o);
+  });
+
+  var state={year:"2026",filing:"single",cover:"me",age50:false,stateRateTouched:false};
+
+  // ---- Native bridge (Android JavascriptInterface / iOS WKScriptMessageHandler) ----
+  function nativeShare(text){
+    try{
+      if(window.AndroidBridge && window.AndroidBridge.share){ window.AndroidBridge.share(text); return true; }
+      if(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.bridge){ window.webkit.messageHandlers.bridge.postMessage({action:"share", text:text}); return true; }
+    }catch(e){}
+    if(navigator.share){ try{ navigator.share({text:text}).catch(function(){}); return true; }catch(e){} }
+    return false;
+  }
+  function nativeCopy(text){
+    try{
+      if(window.AndroidBridge && window.AndroidBridge.copy){ window.AndroidBridge.copy(text); return true; }
+      if(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.bridge){ window.webkit.messageHandlers.bridge.postMessage({action:"copy", text:text}); return true; }
+    }catch(e){}
+    return false;
+  }
+  function nativeHaptic(){
+    try{
+      if(window.AndroidBridge && window.AndroidBridge.haptic){ window.AndroidBridge.haptic(); }
+      else if(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.bridge){ window.webkit.messageHandlers.bridge.postMessage({action:"haptic"}); }
+    }catch(e){}
+  }
+  // ---- Persist the last-entered values across launches ----
+  var STORE_KEY="iratx_state_v1";
+  function saveState(){
+    try{
+      if(!window.localStorage) return;
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        year:state.year, filing:state.filing, cover:state.cover, age50:!!state.age50,
+        stateIdx:Number(stateSel.value), stateRate:$("stateRate").value,
+        agi:$("agi").value, contrib:$("contrib").value
+      }));
+    }catch(e){}
+  }
+  function loadState(){
+    try{
+      if(!window.localStorage) return;
+      var raw=localStorage.getItem(STORE_KEY); if(!raw) return;
+      var d=JSON.parse(raw); if(!d) return;
+      if(d.year==="2025"||d.year==="2026"){ state.year=d.year; setSeg("yearSeg",d.year); }
+      if(d.filing){ state.filing=d.filing; setSeg("filingSeg",d.filing); }
+      if(d.cover){ state.cover=d.cover; setSeg("coverSeg",d.cover); }
+      state.age50=!!d.age50; setSeg("ageSeg", state.age50?"yes":"no");
+      if(typeof d.stateIdx==="number" && d.stateIdx>=0 && d.stateIdx<STATES.length){ stateSel.value=String(d.stateIdx); }
+      if(d.stateRate!==undefined){ $("stateRate").value=d.stateRate; }
+      if(d.agi!==undefined){ $("agi").value=d.agi; var v=parseMoney($("agi")); $("agiRange").value=Math.min(Number($("agiRange").max),v); }
+      if(d.contrib!==undefined){ $("contrib").value=d.contrib; var c=parseMoney($("contrib")); $("contribRange").value=Math.min(Number($("contribRange").max),c); }
+    }catch(e){}
+  }
+  function $(id){return document.getElementById(id)}
+  function parseMoney(el){var v=parseFloat(String(el.value).replace(/[^0-9.]/g,""));return isNaN(v)?0:v}
+  function fmt(n){return "$"+Math.round(n).toLocaleString("en-US")}
+  function fmt2(n){return "$"+n.toLocaleString("en-US",{minimumFractionDigits:0,maximumFractionDigits:0})}
+  function pct(n,d){return n.toFixed(d===undefined?1:d)+"%"}
+  function rateFmt(r){var s=r.toFixed(3).replace(/0+$/,"").replace(/\.$/,"");return s+"%"}
+
+  function seg(id,key,cb){
+    var el=$(id);
+    el.addEventListener("click",function(e){
+      var b=e.target.closest("button");if(!b)return;
+      Array.prototype.forEach.call(el.querySelectorAll("button"),function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});
+      state[key]=b.getAttribute("data-v");
+      if(cb)cb();
+      calc();
+    });
+  }
+  seg("yearSeg","year");
+  seg("filingSeg","filing");
+  seg("coverSeg","cover");
+  seg("ageSeg","age50raw",function(){state.age50=(state.age50raw==="yes")});
+  function setSeg(id,val){
+    var el=$(id);
+    Array.prototype.forEach.call(el.querySelectorAll("button"),function(x){x.setAttribute("aria-pressed",x.getAttribute("data-v")===String(val)?"true":"false")});
+  }
+
+  function syncFromRange(rangeId,inputId){
+    $(rangeId).addEventListener("input",function(){
+      $(inputId).value=Number(this.value).toLocaleString("en-US");calc();
+    });
+    $(inputId).addEventListener("input",function(){
+      var v=parseMoney(this);var r=$(rangeId);
+      r.value=Math.min(Number(r.max),v);calc();
+    });
+    $(inputId).addEventListener("blur",function(){
+      this.value=parseMoney(this).toLocaleString("en-US");
+    });
+  }
+  syncFromRange("agiRange","agi");
+  syncFromRange("contribRange","contrib");
+
+  stateSel.addEventListener("change",function(){
+    var s=STATES[Number(stateSel.value)];
+    $("stateRate").value=s[1];
+    state.stateRateTouched=false;
+    calc();
+  });
+  $("stateRate").addEventListener("input",function(){state.stateRateTouched=true;calc()});
+
+  function fedTax(taxable,bounds){
+    if(taxable<=0)return 0;
+    var tax=0,prev=0;
+    for(var i=0;i<RATES.length;i++){
+      var top=(i<bounds.length)?bounds[i]:Infinity;
+      var inBand=Math.min(taxable,top)-prev;
+      if(inBand>0)tax+=inBand*RATES[i];
+      if(taxable<=top)break;
+      prev=top;
+    }
+    return tax;
+  }
+  function marginalRate(taxable,bounds){
+    if(taxable<=0)return 0;
+    for(var i=0;i<bounds.length;i++){if(taxable<=bounds[i])return RATES[i]}
+    return 0.37;
+  }
+
+  var lastSummary="";
+  function calc(){
+    var T=TAX[state.year];
+    var agi=parseMoney($("agi"));
+    var contrib=parseMoney($("contrib"));
+    var limit=T.limit+(state.age50?T.catchup:0);
+    var capped=Math.min(contrib,limit);
+    var excess=contrib-limit;
+    var s=STATES[Number(stateSel.value)];
+    var stateName=s[0], flag=s[2]||"";
+    var stateRate=parseFloat($("stateRate").value); if(isNaN(stateRate))stateRate=0;
+    stateRate=Math.max(0,Math.min(20,stateRate));
+
+    $("yearHint").textContent = state.year==="2026"
+      ? "2026 contributions can be made until April 15, 2027. Limit "+fmt(limit)+(state.age50?" (incl. catch-up)":"")+"."
+      : "2025 limit "+fmt(limit)+(state.age50?" (incl. catch-up)":"")+". The 2025 contribution deadline was April 15, 2026.";
+    $("limitHint").textContent="Annual limit for "+state.year+": "+fmt(limit)+(state.age50?" including the age-50 catch-up.":" ("+fmt(T.limit+T.catchup)+" if 50+).")+" Combined across traditional + Roth IRAs, and no more than your earned income.";
+
+    // --- deductible amount ---
+    var phase=null, phaseLabel="";
+    if(state.cover==="me"){
+      phase=T.phase[state.filing];
+      phaseLabel="you're covered by a workplace plan";
+    }else if(state.cover==="spouse"){
+      if(state.filing==="mfj"){phase=T.phase.spouseMfj;phaseLabel="only your spouse is covered";}
+      else if(state.filing==="mfs"){phase=T.phase.mfs;phaseLabel="your spouse is covered and you file separately";}
+      else{phase=null;}
+    }
+    var deductible, dedNote, phaseStatus="full";
+    if(!phase){
+      deductible=capped; dedNote="fully deductible — no phase-out applies";
+    }else if(agi<=phase[0]){
+      deductible=capped; dedNote="fully deductible — AGI is under the "+fmt(phase[0])+" phase-out start";
+    }else if(agi>=phase[1]){
+      deductible=0; phaseStatus="none";
+      dedNote="not deductible — AGI is past the "+fmt(phase[0])+"–"+fmt(phase[1])+" phase-out";
+    }else{
+      var reducedLimit=limit*(phase[1]-agi)/(phase[1]-phase[0]);
+      reducedLimit=Math.ceil(reducedLimit/10)*10;
+      if(reducedLimit>0&&reducedLimit<200)reducedLimit=200;
+      deductible=Math.min(capped,reducedLimit);
+      phaseStatus="partial";
+      dedNote="partially deductible — you're inside the "+fmt(phase[0])+"–"+fmt(phase[1])+" phase-out ("+phaseLabel+")";
+    }
+
+    // --- federal ---
+    var std=T.std[state.filing], bounds=T.brackets[state.filing];
+    var taxIncB=Math.max(0,agi-std);
+    var taxIncA=Math.max(0,agi-deductible-std);
+    var fedB=fedTax(taxIncB,bounds), fedA=fedTax(taxIncA,bounds);
+    var fedSave=fedB-fedA;
+    var margB=marginalRate(taxIncB,bounds), margA=marginalRate(taxIncA,bounds);
+
+    // --- state ---
+    var stateDeductible=(flag==="none"||flag==="noded")?0:deductible;
+    var stateSave=stateDeductible*stateRate/100;
+    var total=fedSave+stateSave;
+    var pctBack=contrib>0?total/contrib*100:0;
+    var net=contrib-total;
+
+    // --- hero ---
+    $("totalSave").innerHTML=fmt(total)+(contrib>0?' <small>back on '+fmt(contrib)+'</small>':"");
+    $("heroSub").innerHTML = contrib<=0
+      ? "Enter a contribution to see the benefit."
+      : deductible<=0
+        ? "At this AGI the contribution is <strong>not deductible</strong>, so it saves <strong>$0</strong> this year. It can still grow tax-deferred — see the note below."
+        : "Deducting <strong>"+fmt(deductible)+"</strong> of your "+fmt(contrib)+" contribution cuts this year's tax bill by <strong>"+fmt(total)+"</strong> — so the contribution really costs you <strong>"+fmt(net)+"</strong> out of pocket.";
+    $("fedSave").textContent=fmt(fedSave);
+    $("fedDetail").textContent = deductible<=0 ? "No federal deduction at this AGI."
+      : "Deduction priced at "+(margA===margB?pct(margB*100,0):pct(margA*100,0)+"–"+pct(margB*100,0))+" federal marginal rate"+(margA!==margB?" (it crosses a bracket boundary)":"")+".";
+    $("stateTitle").textContent=stateName;
+    $("stateSave").textContent=fmt(stateSave);
+    $("stateDetail").textContent =
+      flag==="none" ? stateName+" has no broad state income tax."
+      : flag==="noded" ? stateName+" does not allow a state IRA deduction."
+      : deductible<=0 ? "Nothing deductible to price at the state rate."
+      : fmt(stateDeductible)+" × "+rateFmt(stateRate)+" state marginal rate.";
+
+    var barTotal=Math.max(total,0.0001);
+    $("barFed").style.width=(fedSave/barTotal*100)+"%";
+    $("barState").style.width=(stateSave/barTotal*100)+"%";
+
+    // --- stats ---
+    $("deductible").textContent=fmt(deductible);
+    $("deductibleD").textContent=dedNote;
+    $("pctBack").textContent=contrib>0?pct(pctBack):"—";
+    $("netCost").textContent=fmt(net);
+    $("marginal").textContent=taxIncB>0?pct(margB*100,0):"0%";
+    $("marginalD").textContent = taxIncB<=0 ? "taxable income is already $0 after the standard deduction"
+      : "federal bracket on your last dollar"+(flag===""&&stateRate>0?" · "+rateFmt(stateRate)+" state":"");
+
+    // --- alerts ---
+    var warn=$("alertWarn"),bad=$("alertBad");
+    warn.className="alert warn";bad.className="alert bad";warn.innerHTML="";bad.innerHTML="";
+    if(excess>0){
+      bad.className="alert bad show";
+      bad.innerHTML="<strong>"+fmt(excess)+" over the "+state.year+" limit.</strong> Only "+fmt(limit)+" counts here. Excess contributions are hit with a 6% penalty for each year they stay in the IRA — remove the excess (plus earnings) before the filing deadline.";
+    }else if(phaseStatus==="none"&&contrib>0){
+      warn.className="alert warn show";
+      warn.innerHTML="<strong>Deduction fully phased out.</strong> Because "+phaseLabel+", at "+fmt(agi)+" AGI none of this contribution is deductible. Options people weigh here: a Roth IRA if you're under its income limit, a nondeductible traditional contribution tracked on Form 8606 (the basis for a backdoor Roth), or increasing workplace-plan contributions instead.";
+    }else if(phaseStatus==="partial"&&contrib>0){
+      warn.className="alert warn show";
+      warn.innerHTML="<strong>You're in the phase-out.</strong> Only "+fmt(deductible)+" of the "+fmt(contrib)+" is deductible; the rest is a nondeductible contribution — report it on Form 8606 so it isn't taxed again when withdrawn.";
+    }else if(flag==="noded"&&deductible>0){
+      warn.className="alert warn show";
+      warn.innerHTML="<strong>"+stateName+" gives no state deduction</strong> for IRA contributions, even though the federal deduction applies. The amount you already paid state tax on generally comes back out state-tax-free later — keep records of that basis.";
+    }else if(taxIncB===0&&contrib>0){
+      warn.className="alert warn show";
+      warn.innerHTML="<strong>Your taxable income is already $0</strong> after the standard deduction, so a deduction has nothing left to offset federally this year.";
+    }
+
+    // --- table ---
+    $("stdNote").textContent="(after "+fmt(std)+" standard deduction)";
+    $("tAgiB").textContent=fmt(agi);$("tAgiA").textContent=fmt(agi-deductible);$("tAgiD").textContent="−"+fmt(deductible);
+    $("tTaxB").textContent=fmt(taxIncB);$("tTaxA").textContent=fmt(taxIncA);$("tTaxD").textContent="−"+fmt(taxIncB-taxIncA);
+    $("tFedB").textContent=fmt(fedB);$("tFedA").textContent=fmt(fedA);$("tFedD").textContent="−"+fmt(fedSave);
+    $("tStateLab").textContent=stateName+" tax attributable to this income";
+    var stB=flag===""?agi*stateRate/100:0;
+    $("tStB").textContent=flag===""?fmt(stB):"$0";
+    $("tStA").textContent=flag===""?fmt(stB-stateSave):"$0";
+    $("tStD").textContent="−"+fmt(stateSave);
+    $("tTotalD").textContent=fmt(total);
+
+    // max-out note
+    var maxNote="";
+    if(contrib<limit&&phaseStatus!=="none"){
+      var extraDed=Math.min(limit, phase&&agi>phase[0]&&agi<phase[1] ? Math.max(deductible,Math.min(limit,Math.ceil(limit*(phase[1]-agi)/(phase[1]-phase[0])/10)*10)) : limit);
+      var extraTaxInc=Math.max(0,agi-extraDed-std);
+      var extraFed=fedB-fedTax(extraTaxInc,bounds);
+      var extraState=(flag==="")?extraDed*stateRate/100:0;
+      var extraTotal=extraFed+extraState;
+      if(extraTotal>total+0.5){
+        maxNote="Contributing the full "+fmt(limit)+" instead would save about "+fmt(extraTotal)+" total — "+fmt(extraTotal-total)+" more than at "+fmt(contrib)+".";
+      }
+    }else if(contrib>=limit&&excess<=0){
+      maxNote="You're at the "+state.year+" limit of "+fmt(limit)+"."+(state.filing==="mfj"?" A spouse with earned income (or a spousal IRA) could contribute up to another "+fmt(limit)+" on top.":"");
+    }
+    $("maxNote").textContent=maxNote;
+    $("maxBtn").textContent="Max out: contribute "+fmt(limit);
+
+    // state hint
+    $("stateHint").textContent =
+      flag==="none" ? stateName+" has no broad income tax, so there's no state benefit to add."
+      : flag==="noded" ? stateName+" doesn't allow a state IRA deduction — state savings are $0 regardless of the rate."
+      : "Prefilled with a typical marginal rate for "+stateName+". Set it to the rate on your last dollar of income (add city/county tax if it applies) for a closer estimate.";
+
+    // --- brackets viz ---
+    $("bracketNote").textContent="Taxable income "+fmt(taxIncB)+" → "+fmt(taxIncA)+" after the deduction ("+state.year+", "+({single:"single",mfj:"married filing jointly",hoh:"head of household",mfs:"married filing separately"})[state.filing]+").";
+    var html="",prev=0;
+    for(var i=0;i<RATES.length;i++){
+      var top=i<bounds.length?bounds[i]:1000000;
+      var width=top-prev;
+      var fillB=Math.max(0,Math.min(taxIncB,top)-prev)/width*100;
+      var active=taxIncB>prev&&taxIncB<=top||(i===RATES.length-1&&taxIncB>prev);
+      var rangeTxt=i<bounds.length?fmt(prev)+" – "+fmt(top):fmt(prev)+"+";
+      var markers="";
+      if(taxIncB>prev&&taxIncB<=top)markers+='<span class="marker" style="left:'+fillB+'%"></span>';
+      if(taxIncA>prev&&taxIncA<=top&&deductible>0)markers+='<span class="marker after" style="left:'+((taxIncA-prev)/width*100)+'%"></span>';
+      html+='<div class="brow'+(active?" active":"")+'"><span class="r">'+pct(RATES[i]*100,0)+'</span><div class="btrack"><span class="bfill" style="width:'+fillB+'%"></span><span class="range">'+rangeTxt+'</span>'+markers+'</div></div>';
+      prev=top;
+    }
+    $("brackets").innerHTML=html;
+
+    lastSummary="IRA tax benefit estimate ("+state.year+")\n"+
+      "AGI before IRA deduction: "+fmt(agi)+" · Contribution: "+fmt(contrib)+" · Deductible: "+fmt(deductible)+"\n"+
+      "Federal savings: "+fmt(fedSave)+"\n"+
+      stateName+" savings: "+fmt(stateSave)+"\n"+
+      "Total tax saved: "+fmt(total)+" ("+pct(pctBack)+" back) · True out-of-pocket cost: "+fmt(net);
+    saveState();
+  }
+
+  $("maxBtn").addEventListener("click",function(){
+    nativeHaptic();
+    var T=TAX[state.year];var limit=T.limit+(state.age50?T.catchup:0);
+    $("contrib").value=limit.toLocaleString("en-US");
+    $("contribRange").value=Math.min(10000,limit);
+    calc();
+  });
+  $("copyBtn").addEventListener("click",function(){
+    var msg=$("copyMsg");
+    nativeHaptic();
+    if(nativeCopy(lastSummary)){ msg.textContent="Summary copied."; return; }
+    function done(){msg.textContent="Summary copied."}
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(lastSummary).then(done,function(){fallback()});
+    }else fallback();
+    function fallback(){
+      var ta=document.createElement("textarea");ta.value=lastSummary;document.body.appendChild(ta);
+      ta.select();try{document.execCommand("copy");done()}catch(e){msg.textContent=lastSummary}
+      document.body.removeChild(ta);
+    }
+  });
+
+  $("shareBtn").addEventListener("click",function(){
+    nativeHaptic();
+    var text=lastSummary+"\n\n— IRA Tax Benefit Calculator";
+    if(!nativeShare(text)){
+      var msg=$("copyMsg");
+      if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(function(){msg.textContent="Summary copied.";},function(){}); }
+    }
+  });
+
+  var PRESETS=[
+    {agi:75000,contrib:7500,filing:"single",cover:"me",state:"California"},
+    {agi:180000,contrib:7500,filing:"mfj",cover:"me",state:"Texas"},
+    {agi:86000,contrib:7500,filing:"single",cover:"me",state:"New York"},
+    {agi:260000,contrib:7500,filing:"mfj",cover:"spouse",state:"Illinois"}
+  ];
+  document.querySelectorAll("[data-preset]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var p=PRESETS[Number(btn.getAttribute("data-preset"))];
+      $("agi").value=p.agi.toLocaleString("en-US");$("agiRange").value=p.agi;
+      $("contrib").value=p.contrib.toLocaleString("en-US");$("contribRange").value=p.contrib;
+      state.filing=p.filing;setSeg("filingSeg",p.filing);
+      state.cover=p.cover;setSeg("coverSeg",p.cover);
+      for(var i=0;i<STATES.length;i++){if(STATES[i][0]===p.state){stateSel.value=i;$("stateRate").value=STATES[i][1];break}}
+      calc();
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+  });
+
+  loadState();
+  calc();
+})();
+</script>
+</body>
+</html>
